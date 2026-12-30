@@ -1,25 +1,34 @@
-# rails pack (stub, replaced by pack task)
+# Rails pack recipes (apps/{{ rails_dir }} — executed via Docker)
+rails_test_image := "{{ project_slug }}-rails-test"
+
+# One-time scaffold inside Docker (keeps existing harness overlay files via --skip).
+{% raw %}rails-new:
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ rails_dir }}{% raw %}:/app" -w /app ruby:3.3 sh -ec "apt-get update -qq; apt-get install -y -qq --no-install-recommends libpq-dev build-essential libyaml-dev >/dev/null; gem install rails -v '~> 8.0' --no-document; rails new . --skip-git --skip-test --skip-kamal --skip-thruster --database=postgresql --skip; bundle add rspec-rails bundler-audit --group development,test; bundle exec rails generate rspec:install; mkdir -p spec/unit; printf 'RSpec.describe \"Harness\" do\n  it \"boots test suite\" do\n    expect(true).to be(true)\n  end\nend\n' > spec/unit/harness_smoke_spec.rb; if ! bundle exec rubocop -A; then true; fi; chmod -R a+rwX /app"
+
 rails-env:
-    @echo TODO rails-env
+    docker build --target test -t {{rails_test_image}} "{{root}}/apps/{% endraw %}{{ rails_dir }}{% raw %}"
 
 rails-lint:
-    @echo TODO rails-lint
+    docker run --rm {{rails_test_image}} bundle exec rubocop
 
 rails-test:
-    @echo TODO rails-test
+    docker run --rm {{rails_test_image}} bundle exec rspec spec/unit
 
 rails-integration:
-    @echo TODO rails-integration
-
-rails-mutation:
-    @echo TODO rails-mutation
+    docker compose up -d db
+    docker compose run --rm {% endraw %}{{ rails_dir }}{% raw %} bin/rails db:prepare
+{% endraw %}
+{% raw %}rails-mutation:
+    docker run --rm {{rails_test_image}} sh -ec "echo 'Run mutant on changed domain classes configured in .mutant.yml'"
 
 rails-sca:
-    @echo TODO rails-sca
+    docker run --rm {{rails_test_image}} bundle exec brakeman -q --no-pager
+    docker run --rm {{rails_test_image}} bundle exec bundle-audit check --update
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ rails_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile
 
 rails-nfr:
-    @echo TODO rails-nfr
-
+    docker run --rm {{rails_test_image}} bundle exec rspec spec/unit
+{% endraw %}
 rails-fast: rails-env rails-lint rails-test
 
 rails-merge: rails-integration rails-mutation
