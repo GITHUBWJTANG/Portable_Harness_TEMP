@@ -1,1 +1,35 @@
 # {{ project_name }} — Agent Rules
+
+> Project-specific rules. Generic workspace rules (spec-first, TDD + mutation,
+> isolated envs, containers, security, zero-exposure credentials) still apply.
+
+## Project goals
+- **Objective:** {{ description }}
+- **Non-goals:** _fill in_
+- **Done means:** _fill in measurable acceptance criteria_
+
+## Stack
+{% if not packs %}- Core-only repository (no stack packs).
+{% endif %}{% if 'rails' in packs %}- Rails — `apps/{{ rails_dir }}` (runs in Docker)
+{% endif %}{% if 'node' in packs %}- Node / TypeScript — `apps/{{ node_dir }}`
+{% endif %}{% if 'python' in packs %}- Python — `apps/{{ python_dir }}`{% if use_ai_agent %} (AI agent{% if ai_framework == 'agno' %}, Agno{% endif %}){% endif %}
+{% endif %}{% if 'godot' in packs %}- Godot — `apps/{{ godot_dir }}` (headless CI in Docker)
+{% endif %}
+## Commands (identical locally and in CI)
+Run with `uvx --from rust-just just <target>`.
+
+| Target | Use |
+| --- | --- |
+| `verify-fast` | After every edit (lint, typecheck, unit) |
+| `verify-merge` | Before handing work back (integration, smoke, evals, mutation) |
+| `verify-security` | Before merge (secrets, SAST, SCA, image scan) |
+| `verify-nfr` | Performance-sensitive changes / releases |
+
+## Rules
+- Never claim done without fresh green output from the targets above.
+- Never read or print `.env`, keys, or credential files; check secret presence only.
+- Data model changes need an `erDiagram` and expand/contract migration plan first.
+{% if use_ai_agent %}- Model output is untrusted: every tool call goes through the guardrails allowlist and schema validation.
+{% endif %}
+## Project-specific notes
+_Add conventions that override or refine the generic rules here._

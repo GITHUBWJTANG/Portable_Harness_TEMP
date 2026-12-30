@@ -1,0 +1,67 @@
+# Local runtime parity: runs the production images. Secrets come from .env
+# (untracked, populated from your encrypted secret store).
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  env_file:
+    - path: .env
+      required: false
+
+services:
+{% if 'python' in packs %}  {{ python_dir }}:
+    <<: *hardening
+    build: apps/{{ python_dir }}
+    ports: ["${PYTHON_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+{% endif %}{% if 'node' in packs %}  {{ node_dir }}:
+    <<: *hardening
+    build: apps/{{ node_dir }}
+    ports: ["${NODE_PORT:-3001}:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+{% endif %}{% if 'rails' in packs %}  {{ rails_dir }}:
+    <<: *hardening
+    build: apps/{{ rails_dir }}
+    ports: ["${RAILS_PORT:-3000}:80"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-app}
+    volumes:
+      - rails-storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:80/up"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  db:
+    image: postgres:17-alpine
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-app}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  rails-storage:
+{% endif %}

@@ -1,0 +1,52 @@
+# Secrets and local state (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+config/master.key
+config/credentials/*.key
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Build / caches
+dist/
+build/
+coverage/
+.cache/
+{% if 'python' in packs %}
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+mutants/
+.mutmut-cache
+{% endif %}{% if 'node' in packs %}
+# Node
+node_modules/
+.pnpm-store/
+reports/
+.stryker-tmp/
+{% endif %}{% if 'rails' in packs %}
+# Rails
+apps/{{ rails_dir }}/log/*
+apps/{{ rails_dir }}/tmp/*
+apps/{{ rails_dir }}/storage/*
+apps/{{ rails_dir }}/vendor/bundle/
+{% endif %}{% if 'godot' in packs %}
+# Godot
+.godot/
+apps/{{ godot_dir }}/.godot/
+apps/{{ godot_dir }}/export/
+{% endif %}

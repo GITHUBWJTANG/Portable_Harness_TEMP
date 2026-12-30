@@ -1,0 +1,35 @@
+# {{ project_name }}
+
+{{ description }}
+
+Generated from Portable_Harness_TEMP with packs: {% if packs %}`{{ packs | join('`, `') }}`{% else %}core only{% endif %}{% if use_ai_agent %} + `ai-agent`{% endif %}.
+
+## Quick start
+```sh
+# requires: uv, Docker{% if 'node' in packs %}, Node (see apps/{{ node_dir }}/.nvmrc){% endif %}
+uvx pre-commit install            # secret scan + hygiene on every commit
+uvx --from rust-just just verify-env
+uvx --from rust-just just verify-fast
+```
+{% if 'rails' in packs %}
+First time only, scaffold the Rails app inside Docker:
+```sh
+uvx --from rust-just just rails-new
+```
+{% endif %}
+## Harness targets
+| Target | When |
+| --- | --- |
+| `verify-fast` | every edit |
+| `verify-merge` | before PR |
+| `verify-security` | before merge |
+| `verify-nfr` | nightly / release |
+
+## Secrets
+Never commit secrets. Copy `.env.example` to `.env` and fill it from your encrypted store
+(SOPS/age, Doppler, Vault, 1Password CLI, OS keyring). CI uses encrypted repository secrets or OIDC.
+
+## Updating the harness
+```sh
+uvx copier update
+```

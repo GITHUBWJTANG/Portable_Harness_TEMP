@@ -1,1 +1,56 @@
-# {{ project_name }} harness
+# {{ project_name }} — mechanical harness
+# Run locally:  uvx --from rust-just just <target>
+# CI runs the same recipes with `just` installed by extractions/setup-just.
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+set dotenv-load := false
+
+slug := "{{ project_slug }}"
+{% raw %}root := justfile_directory(){% endraw %}
+
+# Pinned scanner images (bump deliberately; dependabot cannot see these).
+gitleaks_image := "zricethezav/gitleaks:v8.21.2"
+semgrep_image := "semgrep/semgrep:1.99.0"
+trivy_image := "aquasec/trivy:0.58.1"
+hadolint_image := "hadolint/hadolint:v2.12.0"
+
+{% for p in packs -%}
+import 'just/{{ p }}.just'
+{% endfor %}
+default:
+    @just --list
+
+# ---------------- core ----------------
+
+# Docker is required for scanners and container smoke tests.
+core-env:
+    docker --version
+
+# Repo hygiene + secret scan on commit-level hooks.
+core-lint:
+    uvx pre-commit run --all-files
+
+# Repo-wide security scanners (secrets, SAST, filesystem CVEs).
+{% raw %}core-security:
+    docker run --rm -v "{{root}}:/repo" {{gitleaks_image}} detect --source /repo --no-banner --redact
+    docker run --rm -v "{{root}}:/src" {{semgrep_image}} semgrep scan --config p/default --metrics off --error /src
+    docker run --rm -v "{{root}}:/src" {{trivy_image}} fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs node_modules --skip-dirs .venv /src
+{% endraw %}
+# ---------------- contract ----------------
+
+# Toolchains and project-local environments are ready.
+verify-env: core-env{% for p in packs %} {{ p }}-env{% endfor %}
+
+# Inner loop: lint + typecheck + unit tests.
+verify-fast: verify-env core-lint{% for p in packs %} {{ p }}-fast{% endfor %}
+
+# Pre-merge: integration, container smoke, evals, diff-scoped mutation.
+verify-merge: verify-fast{% for p in packs %} {{ p }}-merge{% endfor %}
+
+# Security gate: secrets, SAST, SCA, Dockerfile lint, image scan.
+verify-security: core-security{% for p in packs %} {{ p }}-sca{% endfor %}
+
+# Non-functional lane (separate CI workflow): perf, memory, load budgets.
+verify-nfr:{% for p in packs %} {{ p }}-nfr{% endfor %}
+{%- if not packs %}
+    @echo "No stack packs selected: no NFR suites."
+{%- endif %}

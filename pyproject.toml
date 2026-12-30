@@ -19,7 +19,7 @@ markers = [
   "e2e: renders a project and runs its verify-fast (needs network/toolchains)",
   "docker: needs a running Docker daemon",
 ]
-addopts = "-m 'not e2e and not docker'"
+addopts = "-m 'not e2e and not docker' --basetemp=.pytest-tmp"
 
 [tool.ruff]
 line-length = 100

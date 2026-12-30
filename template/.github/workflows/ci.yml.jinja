@@ -1,0 +1,82 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ '{{' }} github.ref {{ '}}' }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - name: Hygiene + secret scan
+        run: just core-lint
+      - name: Repo security scanners
+        run: just core-security
+{% if 'python' in packs %}
+  python:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: just python-fast
+      - run: just python-merge
+      - run: just python-sca
+{% endif %}{% if 'node' in packs %}
+  node:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: apps/{{ node_dir }}/.nvmrc
+      - run: corepack enable
+      - uses: extractions/setup-just@v2
+      - run: just node-fast
+      - run: just node-merge
+      - run: just node-sca
+{% endif %}{% if 'rails' in packs %}
+  rails:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@v2
+      - run: just rails-fast
+      - run: just rails-merge
+      - run: just rails-sca
+{% endif %}{% if 'godot' in packs %}
+  godot:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: just godot-fast
+      - run: just godot-merge
+      - run: just godot-sca
+{% endif %}

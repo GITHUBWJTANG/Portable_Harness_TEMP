@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+{% if 'python' in packs %}
+  - package-ecosystem: uv
+    directory: /apps/{{ python_dir }}
+    schedule:
+      interval: weekly
+{% endif %}{% if 'node' in packs %}
+  - package-ecosystem: npm
+    directory: /apps/{{ node_dir }}
+    schedule:
+      interval: weekly
+{% endif %}{% if 'rails' in packs %}
+  - package-ecosystem: bundler
+    directory: /apps/{{ rails_dir }}
+    schedule:
+      interval: weekly
+{% endif %}{% if service_packs %}
+  - package-ecosystem: docker
+    directories:
+{% if 'python' in packs %}      - /apps/{{ python_dir }}
+{% endif %}{% if 'node' in packs %}      - /apps/{{ node_dir }}
+{% endif %}{% if 'rails' in packs %}      - /apps/{{ rails_dir }}
+{% endif %}    schedule:
+      interval: weekly
+{% endif %}
