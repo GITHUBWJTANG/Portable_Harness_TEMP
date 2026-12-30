@@ -1,0 +1,90 @@
+# Portable_Harness_TEMP — Copier template config
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+_skip_if_exists:
+  - .env
+
+project_name:
+  type: str
+  help: Human-readable project name
+  validator: "{% if not project_name.strip() %}Required{% endif %}"
+
+project_slug:
+  type: str
+  help: Machine name (lowercase, dashes)
+  default: "{{ project_name | lower | replace(' ', '-') | replace('_', '-') }}"
+  validator: >-
+    {% if project_slug != project_slug | lower or ' ' in project_slug or not project_slug %}Use lowercase letters, digits and dashes{% endif %}
+
+description:
+  type: str
+  help: One-line description
+  default: "{{ project_name }}"
+
+packs:
+  type: str
+  help: Stack packs to include (pick any; none = core-only repo)
+  multiselect: true
+  choices:
+    Python (uv, FastAPI): python
+    Node / TypeScript (pnpm): node
+    Rails (Docker): rails
+    Godot (Docker CI): godot
+  default: []
+
+ai_agent:
+  type: bool
+  help: Add the ai-agent pack (guardrails, prompt-injection tests, evals)?
+  default: false
+  when: "{{ 'python' in packs or 'node' in packs }}"
+
+ai_framework:
+  type: str
+  help: Agent framework preset for the Python app
+  choices:
+    Agno: agno
+    None (framework-agnostic): none
+  default: agno
+  when: "{{ ai_agent and 'python' in packs }}"
+
+license:
+  type: str
+  help: License
+  choices:
+    - MIT
+    - Apache-2.0
+    - Proprietary
+  default: MIT
+
+# ---- Computed values (never asked) ----
+use_ai_agent:
+  type: bool
+  when: false
+  default: "{{ ai_agent and ('python' in packs or 'node' in packs) }}"
+
+rails_dir:
+  type: str
+  when: false
+  default: "{% if 'rails' in packs %}web{% endif %}"
+
+node_dir:
+  type: str
+  when: false
+  default: "{% if 'node' in packs %}{% if 'rails' in packs %}node{% else %}web{% endif %}{% endif %}"
+
+python_dir:
+  type: str
+  when: false
+  default: "{% if 'python' in packs %}{% if use_ai_agent %}agent{% else %}api{% endif %}{% endif %}"
+
+godot_dir:
+  type: str
+  when: false
+  default: "{% if 'godot' in packs %}game{% endif %}"
+
+service_packs:
+  type: yaml
+  when: false
+  default: "{{ packs | select('in', ['python', 'node', 'rails']) | list | tojson }}"
