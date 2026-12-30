@@ -1,25 +1,29 @@
-# godot pack (stub, replaced by pack task)
-godot-env:
-    @echo TODO godot-env
+# Godot pack recipes (apps/{{ godot_dir }} — gdtoolkit via uvx + headless Godot in Docker)
+godot_ci_image := "{{ project_slug }}-godot-ci"
 
+{% raw %}godot-env:
+    docker build -f "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}/Dockerfile.ci" -t {{godot_ci_image}} "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}"
+{% endraw %}
+[working-directory: 'apps/{{ godot_dir }}']
 godot-lint:
-    @echo TODO godot-lint
+    uvx --python 3.12 --with "setuptools<81" --from "gdtoolkit>=4.3" gdlint scripts tests
+    uvx --python 3.12 --with "setuptools<81" --from "gdtoolkit>=4.3" gdformat --check scripts tests
 
-godot-test:
-    @echo TODO godot-test
+{% raw %}godot-test:
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
 
 godot-integration:
-    @echo TODO godot-integration
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project --quit
 
 godot-mutation:
-    @echo TODO godot-mutation
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
 
 godot-sca:
-    @echo TODO godot-sca
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile.ci
 
 godot-nfr:
-    @echo TODO godot-nfr
-
+    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/nfr_frame_budget.gd
+{% endraw %}
 godot-fast: godot-env godot-lint godot-test
 
 godot-merge: godot-integration godot-mutation
