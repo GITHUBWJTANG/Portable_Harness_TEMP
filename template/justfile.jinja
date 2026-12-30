@@ -25,9 +25,14 @@ default:
 core-env:
     docker --version
 
-# Repo hygiene + secret scan on commit-level hooks.
+# Repo hygiene + secret scan on commit-level hooks (runs once git is initialized).
+[unix]
 core-lint:
-    uvx pre-commit run --all-files
+    if [ -d .git ]; then uvx pre-commit run --all-files; fi
+
+[windows]
+core-lint:
+    if (Test-Path .git) { uvx pre-commit run --all-files }
 
 # Repo-wide security scanners (secrets, SAST, filesystem CVEs).
 {% raw %}core-security:

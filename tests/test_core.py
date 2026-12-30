@@ -140,3 +140,14 @@ def test_env_example_has_only_empty_placeholders(render):
         key, _, value = line.partition("=")
         if SECRET_KEY_RE.search(key):
             assert value == "", f"{key} must be empty in .env.example"
+
+
+@pytest.mark.parametrize(("packs", "data"), COMBOS)
+def test_rendered_files_end_with_single_newline(render, packs, data):
+    out = render(packs, **data)
+    for f in all_files(out):
+        raw = f.read_bytes()
+        if not raw:
+            continue
+        assert raw.endswith(b"\n"), f"Missing trailing newline: {f}"
+        assert not raw.endswith((b"\n\n", b"\r\n\r\n")), f"Extra trailing blank line: {f}"

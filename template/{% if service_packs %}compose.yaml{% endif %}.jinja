@@ -10,7 +10,8 @@ x-hardening: &hardening
       required: false
 
 services:
-{% if 'python' in packs %}  {{ python_dir }}:
+{%- if 'python' in packs %}
+  {{ python_dir }}:
     <<: *hardening
     build: apps/{{ python_dir }}
     ports: ["${PYTHON_PORT:-8000}:8000"]
@@ -19,7 +20,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-{% endif %}{% if 'node' in packs %}  {{ node_dir }}:
+{%- endif %}
+{%- if 'node' in packs %}
+  {{ node_dir }}:
     <<: *hardening
     build: apps/{{ node_dir }}
     ports: ["${NODE_PORT:-3001}:3000"]
@@ -28,7 +31,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-{% endif %}{% if 'rails' in packs %}  {{ rails_dir }}:
+{%- endif %}
+{%- if 'rails' in packs %}
+  {{ rails_dir }}:
     <<: *hardening
     build: apps/{{ rails_dir }}
     ports: ["${RAILS_PORT:-3000}:80"]
@@ -64,4 +69,4 @@ services:
 volumes:
   pgdata:
   rails-storage:
-{% endif %}
+{%- endif %}

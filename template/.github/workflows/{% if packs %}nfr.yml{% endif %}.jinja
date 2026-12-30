@@ -10,15 +10,20 @@ permissions:
   contents: read
 
 jobs:
-{% for p in packs %}  {{ p }}:
+{%- for p in packs %}
+  {{ p }}:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-{% if p in ['python', 'godot'] %}      - uses: astral-sh/setup-uv@v5
-{% endif %}{% if p == 'node' %}      - uses: actions/setup-node@v4
+{%- if p in ['python', 'godot'] %}
+      - uses: astral-sh/setup-uv@v5
+{%- endif %}
+{%- if p == 'node' %}
+      - uses: actions/setup-node@v4
         with:
           node-version-file: apps/{{ node_dir }}/.nvmrc
       - run: corepack enable
-{% endif %}      - uses: extractions/setup-just@v2
+{%- endif %}
+      - uses: extractions/setup-just@v2
       - run: just {{ p }}-nfr
-{% endfor %}
+{%- endfor %}

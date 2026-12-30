@@ -1,24 +1,42 @@
-# python pack (stub, replaced by pack task)
+# Python pack recipes (apps/{{ python_dir }})
+
+[unix]
+[working-directory: 'apps/{{ python_dir }}']
 python-env:
-    @echo TODO python-env
+    if [ -f uv.lock ]; then uv sync --frozen; else uv sync; fi
 
+[windows]
+[working-directory: 'apps/{{ python_dir }}']
+python-env:
+    if (Test-Path uv.lock) { uv sync --frozen } else { uv sync }
+
+[working-directory: 'apps/{{ python_dir }}']
 python-lint:
-    @echo TODO python-lint
+    uv run ruff check src tests scripts
+    uv run ruff format --check src tests scripts
+    uv run pyright
 
+[working-directory: 'apps/{{ python_dir }}']
 python-test:
-    @echo TODO python-test
+    uv run pytest -q tests/unit
 
+[working-directory: 'apps/{{ python_dir }}']
 python-integration:
-    @echo TODO python-integration
+    uv run pytest -q tests/integration
 
+[working-directory: 'apps/{{ python_dir }}']
 python-mutation:
-    @echo TODO python-mutation
+    uv run python scripts/mutate_diff.py
 
+[working-directory: 'apps/{{ python_dir }}']
 python-sca:
-    @echo TODO python-sca
+    uv run bandit -q -r src
+    uv run pip-audit
+{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ python_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile{% endraw %}
 
+[working-directory: 'apps/{{ python_dir }}']
 python-nfr:
-    @echo TODO python-nfr
+    uv run pytest -q tests/nfr
 
 python-fast: python-env python-lint python-test
 

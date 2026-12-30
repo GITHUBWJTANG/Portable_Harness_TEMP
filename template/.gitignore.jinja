@@ -22,7 +22,8 @@ dist/
 build/
 coverage/
 .cache/
-{% if 'python' in packs %}
+{%- if 'python' in packs %}
+
 # Python
 .venv/
 __pycache__/
@@ -32,21 +33,27 @@ __pycache__/
 .mypy_cache/
 mutants/
 .mutmut-cache
-{% endif %}{% if 'node' in packs %}
+{%- endif %}
+{%- if 'node' in packs %}
+
 # Node
 node_modules/
 .pnpm-store/
 reports/
 .stryker-tmp/
-{% endif %}{% if 'rails' in packs %}
+{%- endif %}
+{%- if 'rails' in packs %}
+
 # Rails
 apps/{{ rails_dir }}/log/*
 apps/{{ rails_dir }}/tmp/*
 apps/{{ rails_dir }}/storage/*
 apps/{{ rails_dir }}/vendor/bundle/
-{% endif %}{% if 'godot' in packs %}
+{%- endif %}
+{%- if 'godot' in packs %}
+
 # Godot
 .godot/
 apps/{{ godot_dir }}/.godot/
 apps/{{ godot_dir }}/export/
-{% endif %}
+{%- endif %}
