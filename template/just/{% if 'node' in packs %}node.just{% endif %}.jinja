@@ -1,24 +1,41 @@
-# node pack (stub, replaced by pack task)
+# Node / TypeScript pack recipes (apps/{{ node_dir }})
+export COREPACK_ENABLE_DOWNLOAD_PROMPT := "0"
+
+[unix]
+[working-directory: 'apps/{{ node_dir }}']
 node-env:
-    @echo TODO node-env
+    if [ -f pnpm-lock.yaml ]; then corepack pnpm install --frozen-lockfile; else corepack pnpm install; fi
 
+[windows]
+[working-directory: 'apps/{{ node_dir }}']
+node-env:
+    if (Test-Path pnpm-lock.yaml) { corepack pnpm install --frozen-lockfile } else { corepack pnpm install }
+
+[working-directory: 'apps/{{ node_dir }}']
 node-lint:
-    @echo TODO node-lint
+    corepack pnpm run lint
+    corepack pnpm run typecheck
 
+[working-directory: 'apps/{{ node_dir }}']
 node-test:
-    @echo TODO node-test
+    corepack pnpm run test:unit
 
+[working-directory: 'apps/{{ node_dir }}']
 node-integration:
-    @echo TODO node-integration
+    corepack pnpm run test:integration
 
+[working-directory: 'apps/{{ node_dir }}']
 node-mutation:
-    @echo TODO node-mutation
+    corepack pnpm run mutate
 
+[working-directory: 'apps/{{ node_dir }}']
 node-sca:
-    @echo TODO node-sca
+    corepack pnpm audit --audit-level high
+{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ node_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile{% endraw %}
 
+[working-directory: 'apps/{{ node_dir }}']
 node-nfr:
-    @echo TODO node-nfr
+    corepack pnpm run test:nfr
 
 node-fast: node-env node-lint node-test
 
