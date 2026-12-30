@@ -8,6 +8,8 @@ dependencies = []
 [dependency-groups]
 dev = [
   "copier>=9.19,<10",
+  "pydantic>=2.9,<3",
+  "pydantic-settings>=2.6,<3",
   "pytest>=8.3",
   "pyyaml>=6.0",
   "ruff>=0.8",
@@ -19,7 +21,7 @@ markers = [
   "e2e: renders a project and runs its verify-fast (needs network/toolchains)",
   "docker: needs a running Docker daemon",
 ]
-addopts = "-m 'not e2e and not docker' --basetemp=.pytest-tmp"
+addopts = "-m 'not e2e and not docker'"
 
 [tool.ruff]
 line-length = 100

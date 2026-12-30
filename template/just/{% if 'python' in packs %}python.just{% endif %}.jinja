@@ -1,4 +1,5 @@
 # Python pack recipes (apps/{{ python_dir }})
+python_scan_image := "{{ project_slug }}-{{ python_dir }}-scan"
 
 [unix]
 [working-directory: 'apps/{{ python_dir }}']
@@ -38,7 +39,9 @@ python-mutation:
 python-sca:
     uv run bandit -q -r src
     uv run pip-audit
-{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ python_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile{% endraw %}
+{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ python_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile
+    docker build -t {{python_scan_image}} "{{root}}/apps/{% endraw %}{{ python_dir }}{% raw %}"
+    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock {{trivy_image}} image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed {{python_scan_image}}{% endraw %}
 
 [working-directory: 'apps/{{ python_dir }}']
 python-nfr:

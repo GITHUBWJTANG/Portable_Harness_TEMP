@@ -1,5 +1,6 @@
 # Node / TypeScript pack recipes (apps/{{ node_dir }})
 export COREPACK_ENABLE_DOWNLOAD_PROMPT := "0"
+node_scan_image := "{{ project_slug }}-{{ node_dir }}-scan"
 
 [unix]
 [working-directory: 'apps/{{ node_dir }}']
@@ -37,7 +38,9 @@ node-mutation:
 [working-directory: 'apps/{{ node_dir }}']
 node-sca:
     corepack pnpm audit --audit-level high
-{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ node_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile{% endraw %}
+{% raw %}    docker run --rm -v "{{root}}/apps/{% endraw %}{{ node_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile
+    docker build -t {{node_scan_image}} "{{root}}/apps/{% endraw %}{{ node_dir }}{% raw %}"
+    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock {{trivy_image}} image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed {{node_scan_image}}{% endraw %}
 
 [working-directory: 'apps/{{ node_dir }}']
 node-nfr:

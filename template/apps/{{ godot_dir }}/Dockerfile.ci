@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM barichello/godot-ci:4.3
 RUN groupadd --system godotci && useradd --system --gid godotci --create-home godotci
+ENV HOME=/tmp
 WORKDIR /project
 USER godotci

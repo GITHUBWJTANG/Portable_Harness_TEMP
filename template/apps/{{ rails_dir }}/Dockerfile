@@ -1,11 +1,13 @@
 # syntax=docker/dockerfile:1
 FROM ruby:3.3-slim AS base
 WORKDIR /rails
+# hadolint ignore=DL3008
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl libjemalloc2 libpq5 && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 FROM base AS test
+# hadolint ignore=DL3008
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
@@ -22,6 +24,7 @@ ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development:test"
+# hadolint ignore=DL3008
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
@@ -34,6 +37,7 @@ RUN bundle exec bootsnap precompile app/ lib/ && \
 
 FROM base AS runtime
 ENV RAILS_ENV="production" \
+    RAILS_LOG_TO_STDOUT="1" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development:test"
@@ -42,7 +46,7 @@ RUN groupadd --system --gid 1000 rails && \
 COPY --from=build --chown=rails:rails /usr/local/bundle /usr/local/bundle
 COPY --from=build --chown=rails:rails /rails /rails
 USER rails
-EXPOSE 80
+EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-  CMD ["curl", "-fsS", "http://127.0.0.1:80/up"]
-CMD ["bin/rails", "server", "-b", "0.0.0.0", "-p", "80"]
+  CMD ["curl", "-fsS", "http://127.0.0.1:3000/up"]
+CMD ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]

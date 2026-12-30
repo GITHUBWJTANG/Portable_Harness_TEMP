@@ -9,7 +9,7 @@ A pick-and-choose [Copier](https://copier.readthedocs.io/) template that generat
 
 ## Initialize a New Project
 ```sh
-uvx copier copy gh:<your-github-user>/Portable_Harness_TEMP my-app
+uvx copier copy gh:GITHUBWJTANG/Portable_Harness_TEMP my-app
 cd my-app
 git init -b main
 uvx pre-commit install

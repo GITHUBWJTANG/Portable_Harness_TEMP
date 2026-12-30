@@ -36,8 +36,10 @@ services:
   {{ rails_dir }}:
     <<: *hardening
     build: apps/{{ rails_dir }}
-    ports: ["${RAILS_PORT:-3000}:80"]
+    ports: ["${RAILS_PORT:-3000}:3000"]
+    tmpfs: [/tmp, /rails/tmp, /rails/log]
     environment:
+      RAILS_LOG_TO_STDOUT: "1"
       DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-app}
     volumes:
       - rails-storage:/rails/storage
@@ -45,7 +47,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:80/up"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/up"]
       interval: 10s
       timeout: 3s
       retries: 10

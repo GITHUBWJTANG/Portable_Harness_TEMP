@@ -9,20 +9,41 @@ godot-lint:
     uvx --python 3.12 --with "setuptools<81" --from "gdtoolkit>=4.3" gdlint scripts tests
     uvx --python 3.12 --with "setuptools<81" --from "gdtoolkit>=4.3" gdformat --check scripts tests
 
-{% raw %}godot-test:
-    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
+{% raw %}[unix]
+godot-test:
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
 
+[windows]
+godot-test:
+    docker run --rm -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
+
+[unix]
 godot-integration:
-    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project --quit
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project --quit
 
+[windows]
+godot-integration:
+    docker run --rm -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project --quit
+
+# GDScript has no AST mutator; runs adversarial boundary probes instead.
+[unix]
 godot-mutation:
-    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/test_health.gd
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/adversarial_health.gd
+
+[windows]
+godot-mutation:
+    docker run --rm -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/adversarial_health.gd
 
 godot-sca:
     docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/work" -w /work {{hadolint_image}} hadolint Dockerfile.ci
 
+[unix]
 godot-nfr:
-    docker run --rm -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/nfr_frame_budget.gd
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/nfr_frame_budget.gd
+
+[windows]
+godot-nfr:
+    docker run --rm -e HOME=/tmp -v "{{root}}/apps/{% endraw %}{{ godot_dir }}{% raw %}:/project" -w /project {{godot_ci_image}} godot --headless --path /project -s res://tests/nfr_frame_budget.gd
 {% endraw %}
 godot-fast: godot-env godot-lint godot-test
 

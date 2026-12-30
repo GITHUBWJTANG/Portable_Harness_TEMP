@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 import os
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
@@ -14,6 +14,13 @@ from app.guardrails.limits import StepBudget
 from app.guardrails.output import redact
 from app.guardrails.tools import validate_tool_call
 from app.settings import Settings
+
+T = TypeVar("T")
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    return int(raw) if raw and raw.strip() else default
 
 
 class GuardedAgentRunner:
@@ -26,9 +33,10 @@ class GuardedAgentRunner:
         responder: Callable[[str], str] | None = None,
     ) -> None:
         self.allowlist: dict[str, type[BaseModel]] = dict(allowlist or {})
+        self.model_id: str = (os.environ.get("MODEL_ID") or "").strip() or "gpt-4o-mini"
         self.budget = budget or StepBudget(
-            max_steps=int(os.environ.get("AGENT_MAX_STEPS", "10")),
-            max_tokens=int(os.environ.get("AGENT_MAX_TOKENS", "20000")),
+            max_steps=_env_int("AGENT_MAX_STEPS", 10),
+            max_tokens=_env_int("AGENT_MAX_TOKENS", 20000),
         )
         self._responder = responder
         self._settings = Settings(required_secret_names=("MODEL_API_KEY",))
@@ -36,12 +44,25 @@ class GuardedAgentRunner:
     def validate_tool(self, name: str, args: dict[str, Any]) -> BaseModel:
         return validate_tool_call(name, args, self.allowlist)
 
+    def execute_tool(
+        self,
+        name: str,
+        args: dict[str, Any],
+        handler: Callable[[Any], T],
+    ) -> T:
+        validated = self.validate_tool(name, args)
+        self.budget.consume(steps=1, tokens=0)
+        return handler(validated)
+
     def _call_agno(self, prompt: str) -> str:
         if not self._settings.is_ready():
             missing = ", ".join(self._settings.missing_secrets())
             raise GuardrailError(f"Missing required credentials: {missing}")
         agno_agent_mod = importlib.import_module("agno.agent")
-        agent = agno_agent_mod.Agent(description="Guarded assistant", markdown=False)
+        agent = agno_agent_mod.Agent(
+            description=f"Guarded assistant ({self.model_id})",
+            markdown=False,
+        )
         response = agent.run(prompt)
         content = getattr(response, "content", response)
         return str(content)
