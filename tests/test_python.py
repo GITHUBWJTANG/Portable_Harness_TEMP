@@ -22,7 +22,7 @@ def test_python_pack_structure_default_api_dir(render):
     assert len(re.findall(r"^FROM\s+", dockerfile, re.MULTILINE)) >= 2
     assert re.search(r"^USER\s+(?!root\b)\w+", dockerfile, re.MULTILINE)
     assert "HEALTHCHECK" in dockerfile
-    assert re.search(r'^CMD\s+\[', dockerfile, re.MULTILINE)
+    assert re.search(r"^CMD\s+\[", dockerfile, re.MULTILINE)
 
     recipes = (out / "just/python.just").read_text(encoding="utf-8")
     for name in (

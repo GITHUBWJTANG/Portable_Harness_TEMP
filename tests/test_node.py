@@ -35,7 +35,7 @@ def test_node_pack_structure(render):
     assert len(re.findall(r"^FROM\s+", dockerfile, re.MULTILINE)) >= 2
     assert re.search(r"^USER\s+(?!root\b)\w+", dockerfile, re.MULTILINE)
     assert "HEALTHCHECK" in dockerfile
-    assert re.search(r'^CMD\s+\[', dockerfile, re.MULTILINE)
+    assert re.search(r"^CMD\s+\[", dockerfile, re.MULTILINE)
 
     recipes = (out / "just/node.just").read_text(encoding="utf-8")
     for name in (
