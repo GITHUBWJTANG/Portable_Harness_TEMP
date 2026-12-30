@@ -6,11 +6,14 @@
   "packageManager": "pnpm@9.15.4",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint src test",
+    "lint": "eslint src test{% if use_ai_agent %} evals{% endif %}",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --exclude test/integration.test.ts --exclude test/nfr.test.ts",
     "test:integration": "vitest run test/integration.test.ts",
     "test:nfr": "vitest run test/nfr.test.ts",
+{%- if use_ai_agent %}
+    "evals": "tsx evals/run_evals.ts",
+{%- endif %}
     "mutate": "stryker run --incremental"
   },
   "devDependencies": {
@@ -19,6 +22,9 @@
     "@stryker-mutator/vitest-runner": "^8.7.0",
     "@types/node": "^22.10.0",
     "eslint": "^9.17.0",
+{%- if use_ai_agent %}
+    "tsx": "^4.19.2",
+{%- endif %}
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.0",
     "vitest": "^2.1.8"

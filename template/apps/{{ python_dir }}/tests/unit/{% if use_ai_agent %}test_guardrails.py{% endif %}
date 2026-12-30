@@ -1,0 +1,46 @@
+import pytest
+from pydantic import BaseModel
+
+from app.guardrails.input import GuardrailError, check_input
+from app.guardrails.limits import BudgetExceeded, StepBudget
+from app.guardrails.output import redact
+from app.guardrails.tools import validate_tool_call
+
+
+class SearchArgs(BaseModel):
+    query: str
+    limit: int = 5
+
+
+def test_oversize_input_rejected():
+    with pytest.raises(GuardrailError):
+        check_input("a" * 8001, max_chars=8000)
+
+
+def test_tool_allowlist_and_schema_validation():
+    allow = {"search": SearchArgs}
+    valid = validate_tool_call("search", {"query": "harness"}, allow)
+    assert isinstance(valid, SearchArgs)
+
+    with pytest.raises(GuardrailError):
+        validate_tool_call("exec_shell", {"cmd": "id"}, allow)
+
+    with pytest.raises(GuardrailError):
+        validate_tool_call("search", {"limit": "not-an-int"}, allow)
+
+
+def test_redact_scrubs_secrets_and_pii():
+    fake_token = "sk-" + ("x" * 24)
+    out = redact(f"token={fake_token} mail=alice@example.com")
+    assert "sk-x" not in out
+    assert "alice@example.com" not in out
+    assert "[REDACTED_SECRET]" in out
+    assert "[REDACTED_PII]" in out
+
+
+def test_step_budget_enforces_caps():
+    budget = StepBudget(max_steps=10, max_tokens=500)
+    for _ in range(10):
+        budget.consume(steps=1, tokens=20)
+    with pytest.raises(BudgetExceeded):
+        budget.consume(steps=1, tokens=20)

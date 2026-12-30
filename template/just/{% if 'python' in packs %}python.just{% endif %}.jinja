@@ -12,17 +12,23 @@ python-env:
 
 [working-directory: 'apps/{{ python_dir }}']
 python-lint:
-    uv run ruff check src tests scripts
-    uv run ruff format --check src tests scripts
+    uv run ruff check src tests scripts{% if use_ai_agent %} evals{% endif %}
+    uv run ruff format --check src tests scripts{% if use_ai_agent %} evals{% endif %}
     uv run pyright
 
 [working-directory: 'apps/{{ python_dir }}']
 python-test:
-    uv run pytest -q tests/unit
+    uv run pytest -q tests/unit{% if use_ai_agent %} tests/security{% endif %}
 
 [working-directory: 'apps/{{ python_dir }}']
 python-integration:
     uv run pytest -q tests/integration
+{%- if use_ai_agent %}
+
+[working-directory: 'apps/{{ python_dir }}']
+python-evals:
+    uv run python evals/run_evals.py
+{%- endif %}
 
 [working-directory: 'apps/{{ python_dir }}']
 python-mutation:
@@ -40,4 +46,4 @@ python-nfr:
 
 python-fast: python-env python-lint python-test
 
-python-merge: python-integration python-mutation
+python-merge: python-integration{% if use_ai_agent %} python-evals{% endif %} python-mutation

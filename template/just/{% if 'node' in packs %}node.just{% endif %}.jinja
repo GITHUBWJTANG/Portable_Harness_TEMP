@@ -23,6 +23,12 @@ node-test:
 [working-directory: 'apps/{{ node_dir }}']
 node-integration:
     corepack pnpm run test:integration
+{%- if use_ai_agent %}
+
+[working-directory: 'apps/{{ node_dir }}']
+node-evals:
+    corepack pnpm run evals
+{%- endif %}
 
 [working-directory: 'apps/{{ node_dir }}']
 node-mutation:
@@ -39,4 +45,4 @@ node-nfr:
 
 node-fast: node-env node-lint node-test
 
-node-merge: node-integration node-mutation
+node-merge: node-integration{% if use_ai_agent %} node-evals{% endif %} node-mutation

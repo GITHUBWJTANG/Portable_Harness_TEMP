@@ -1,0 +1,53 @@
+"""Agno agent wrapper wired with pre/post guardrails and tool allowlist."""
+
+from __future__ import annotations
+
+import importlib
+import os
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from pydantic import BaseModel
+
+from app.guardrails.input import GuardrailError, check_input
+from app.guardrails.limits import StepBudget
+from app.guardrails.output import redact
+from app.guardrails.tools import validate_tool_call
+from app.settings import Settings
+
+
+class GuardedAgentRunner:
+    """Runs an Agno agent (or offline responder) behind input/tool/output/budget guardrails."""
+
+    def __init__(
+        self,
+        allowlist: Mapping[str, type[BaseModel]] | None = None,
+        budget: StepBudget | None = None,
+        responder: Callable[[str], str] | None = None,
+    ) -> None:
+        self.allowlist: dict[str, type[BaseModel]] = dict(allowlist or {})
+        self.budget = budget or StepBudget(
+            max_steps=int(os.environ.get("AGENT_MAX_STEPS", "10")),
+            max_tokens=int(os.environ.get("AGENT_MAX_TOKENS", "20000")),
+        )
+        self._responder = responder
+        self._settings = Settings(required_secret_names=("MODEL_API_KEY",))
+
+    def validate_tool(self, name: str, args: dict[str, Any]) -> BaseModel:
+        return validate_tool_call(name, args, self.allowlist)
+
+    def _call_agno(self, prompt: str) -> str:
+        if not self._settings.is_ready():
+            missing = ", ".join(self._settings.missing_secrets())
+            raise GuardrailError(f"Missing required credentials: {missing}")
+        agno_agent_mod = importlib.import_module("agno.agent")
+        agent = agno_agent_mod.Agent(description="Guarded assistant", markdown=False)
+        response = agent.run(prompt)
+        content = getattr(response, "content", response)
+        return str(content)
+
+    def run(self, prompt: str, estimated_tokens: int = 200) -> str:
+        check_input(prompt)
+        self.budget.consume(steps=1, tokens=estimated_tokens)
+        raw = self._responder(prompt) if self._responder is not None else self._call_agno(prompt)
+        return redact(raw)
