@@ -49,6 +49,11 @@ ai_framework:
   default: agno
   when: "{{ ai_agent and 'python' in packs }}"
 
+include_agent_skills:
+  type: bool
+  help: Bundle .agents/skills/ playbooks (harness-bootstrap, quality-gates, container-cicd, security-hardening, database-design)?
+  default: true
+
 license:
   type: str
   help: License

@@ -30,6 +30,15 @@ Run with `uvx --from rust-just just <target>`.
 - Never read or print `.env`, keys, or credential files; check secret presence only.
 - Data model changes need an `erDiagram` and expand/contract migration plan first.
 {% if use_ai_agent %}- Model output is untrusted: every tool call goes through the guardrails allowlist and schema validation.
-{% endif %}
+{% endif %}{%- if include_agent_skills %}
+
+## Bundled Agent Skills (`.agents/skills/`)
+- `harness-bootstrap` — synthesize or retrofit `verify-*` gates for unlisted stacks or asset pipelines (e.g., Three.js/WebGL + `.glb`/shaders, Rust, Go, Flutter).
+- `quality-gates` — Spec → TDD, diff-scoped mutation testing, AI evals, and separate NFR suite.
+- `container-cicd` — isolated dev toolchains, hardened multi-stage OCI Dockerfiles, and 4-stage CI/CD.
+- `security-hardening` — zero-exposure encrypted credentials, runtime guardrails, SAST/SCA/image scanning, and waiver rules.
+- `database-design` — pre-implementation data model spec, Mermaid `erDiagram` + ORM drift diagnosis, and expand-and-contract migrations.
+{%- endif %}
+
 ## Project-specific notes
 _Add conventions that override or refine the generic rules here._

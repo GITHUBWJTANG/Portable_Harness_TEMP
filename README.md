@@ -36,6 +36,19 @@ Select `packs = [rails, python]`, `ai_agent = true`, `ai_framework = agno`:
 - `compose.yaml` — hardened `web`, `db`, and `agent` services
 - Root `justfile` & `.github/workflows/ci.yml` — unified verification across both apps
 
+### Unlisted or Custom Stacks (e.g., Three.js + 3D Assets, Rust, Go, Flutter)
+No fixed pack list covers every stack. When building with an unlisted stack or hybrid combo:
+1. Run `uvx copier copy gh:GITHUBWJTANG/Portable_Harness_TEMP my-app` with `packs=[]` (or select only the known packs in your combo) and keep `include_agent_skills = true` (default).
+2. Ask your coding agent to apply the bundled **`harness-bootstrap`** skill (`.agents/skills/harness-bootstrap/SKILL.md`). It maps your stack and asset pipeline (such as Three.js + Vite + `gltf-validator` + shader lint + headless WebGL smoke + GPU `.dispose()` NFR checks) onto `just/<stack>.just`, `Dockerfile`, and CI, and proves `just verify-fast` passes green.
+
+## Bundled Agent Playbooks (`include_agent_skills = true`)
+By default, generated projects (and this repository itself) include `.agents/skills/`:
+- `harness-bootstrap` — rule-driven stack & asset adapter for unlisted stacks and existing-repo retrofits
+- `quality-gates` — Spec → TDD, diff-scoped mutation testing, AI evals, and separate non-functional suite
+- `container-cicd` — isolated dev environments, multi-stage non-root OCI containers, and 4-stage CI/CD
+- `security-hardening` — zero-exposure encrypted credentials, runtime guardrails, and 5-layer vulnerability scanning
+- `database-design` — pre-implementation DB spec, visual Mermaid `erDiagram` + ORM review, and safe migrations
+
 ## Standard Command Contract
 Run every gate via `uvx --from rust-just just <target>` (identical locally and in CI):
 
